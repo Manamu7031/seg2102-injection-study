@@ -11,7 +11,8 @@ Oracle Database Free（SQL）と MongoDB（NoSQL）を対象に、防御レベ�
 - `seed/seed.py`: 1k / 10k / 100k 件のシードデータ生成スクリプト（`username` インデックス付与）
 - `bench/run.py`: 攻撃・整合性検証（各5回）および `benign` 専用レイテンシ計測（ウォームアップ50件除外＋1,000件計測）
 - `analysis/summary.py`: 集計 CSV およびグラフ PNG 生成スクリプト
-- `docs/criteria.md`: 攻撃成功・遮断・改ざん・誤遮断・レイテンシの判定基準定義
+- `docs/criteria.md`: 攻撃成功・遮断・改ざん・被害範囲・誤遮断・レイテンシの判定基準定義
+- `docs/limitations.md`: 実験設計および環境上の制約事項
 - `SECURITY.md`: 教育目的・ローカル限定実行に関する方針
 
 ## 実行手順
@@ -46,7 +47,8 @@ python3 -m venv .venv
 出力ファイル（`results/`）:
 - `raw.csv`: 全攻撃・整合性テストの生ログ（9,660件）
 - `latency_benign.csv`: `benign` 専用レイテンシ計測生データ（24,000件）
-- `summary.csv`: 防御レベル別の攻撃成功率・操作別誤遮断率・整合性違反・レイテンシ統計（平均・中央値・p95・標準偏差）
+- `summary.csv`: 防御レベル別の攻撃成功率・被害範囲・操作別誤遮断率・レイテンシ統計（平均・中央値・p95・標準偏差・95%信頼区間・Mann-Whitney U検定 p値）
+- `summary_integrity_overhead.csv`: `update` 操作における整合性層（`l0_check` vs `l0_trigger` 等）のオーバーヘッド比較および検定結果
 - `summary_by_attack_type.csv`: 攻撃種別（`attack_type`）ごとの攻撃成功率詳細
 - `summary_by_operation.csv`: 操作種別（`operation`）ごとの誤遮断率詳細
 - `attack_success_rate.png`: 防御レベル別攻撃成功率の棒グラフ

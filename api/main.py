@@ -32,28 +32,48 @@ SQL_L1_PATTERN = re.compile(
 )
 
 
-def get_oracle_conn(readonly: bool = False) -> oracledb.Connection:
-    global _oracle_pool_rw, _oracle_pool_ro
-    if readonly:
-        if _oracle_pool_ro is None:
-            _oracle_pool_ro = oracledb.create_pool(
-                user=ORACLE_RO_USER, password=ORACLE_RO_PASS, dsn=ORACLE_DSN,
-                min=1, max=8, increment=1, stmtcachesize=0
+_oracle_pool_rw = None
+_oracle_pool_ro = None
+_oracle_pool_rw_l0 = None
+_oracle_pool_ro_l0 = None
+_mongo_client_rw = None
+_mongo_client_ro = None
+
+
+def get_oracle_conn(readonly: bool = False, l0_mode: bool = False) -> oracledb.Connection:
+    """
+    L0系(l0, l0_check, l0_trigger, l0_leastpriv)はstmtcachesize=0のプールを使用し、
+    L1-L3はoracledbデフォルトのstatement cacheプールを使用する。
+    """
+    global _oracle_pool_rw, _oracle_pool_ro, _oracle_pool_rw_l0, _oracle_pool_ro_l0
+    if l0_mode:
+        if readonly:
+            if _oracle_pool_ro_l0 is None:
+                _oracle_pool_ro_l0 = oracledb.create_pool(
+                    user=ORACLE_RO_USER, password=ORACLE_RO_PASS, dsn=ORACLE_DSN,
+                    min=1, max=8, increment=1, stmtcachesize=0,
+                )
+            return _oracle_pool_ro_l0.acquire()
+        if _oracle_pool_rw_l0 is None:
+            _oracle_pool_rw_l0 = oracledb.create_pool(
+                user=ORACLE_USER, password=ORACLE_PASS, dsn=ORACLE_DSN,
+                min=2, max=10, increment=1, stmtcachesize=0,
             )
-        return _oracle_pool_ro.acquire()
+        return _oracle_pool_rw_l0.acquire()
     else:
+        if readonly:
+            if _oracle_pool_ro is None:
+                _oracle_pool_ro = oracledb.create_pool(
+                    user=ORACLE_RO_USER, password=ORACLE_RO_PASS, dsn=ORACLE_DSN,
+                    min=1, max=8, increment=1,
+                )
+            return _oracle_pool_ro.acquire()
         if _oracle_pool_rw is None:
             _oracle_pool_rw = oracledb.create_pool(
                 user=ORACLE_USER, password=ORACLE_PASS, dsn=ORACLE_DSN,
-                min=2, max=10, increment=1, stmtcachesize=0
+                min=2, max=10, increment=1,
             )
         return _oracle_pool_rw.acquire()
-
-
-_oracle_pool_rw = None
-_oracle_pool_ro = None
-_mongo_client_rw = None
-_mongo_client_ro = None
 
 
 def get_mongo_db(readonly: bool = False):
@@ -155,19 +175,19 @@ def health():
 # =====================================================================
 # Oracle Endpoints (L0: vuln, L1: input, L2: bind, L3: access)
 # =====================================================================
-def _oracle_exec_dynamic_select(sql: str, readonly: bool = False) -> list[dict]:
-    with get_oracle_conn(readonly=readonly) as conn:
-        with conn.cursor() as cur, conn.cursor() as out_cur:
-            plsql = """
-            DECLARE
-              v_sql VARCHAR2(4000) := :sql_text;
-            BEGIN
-              OPEN :out_cur FOR v_sql;
-            END;
-            """
-            cur.execute(plsql, sql_text=sql, out_cur=out_cur)
-            cols = [d[0].lower() for d in out_cur.description]
-            return [dict(zip(cols, r)) for r in out_cur.fetchall()]
+def _oracle_exec_dynamic_select(sql: str, readonly: bool = False, l0_mode: bool = True) -> list[dict]:
+    with get_oracle_conn(readonly=readonly, l0_mode=l0_mode) as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql)
+            cols = [d[0].lower() for d in cur.description]
+            return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+def _is_oracle_priv_or_integrity_err(err_msg: str) -> bool:
+    return any(
+        code in err_msg
+        for code in ("ORA-00942", "ORA-01031", "ORA-41900", "ORA-02290", "ORA-20001")
+    )
 
 
 @app.post("/oracle/{level}/login")
@@ -184,12 +204,14 @@ def oracle_login(level: str, req: LoginRequest):
     p = str(req.password)
 
     try:
-        if level in ("l0", "l1"):
+        if level in ("l0", "l1", "l0_leastpriv"):
+            readonly = level == "l0_leastpriv"
+            l0_mode = level.startswith("l0")
             sql = (
                 f"SELECT id, username, role FROM app_owner.users "
                 f"WHERE username = '{u}' AND password = '{p}'"
             )
-            rows = _oracle_exec_dynamic_select(sql)
+            rows = _oracle_exec_dynamic_select(sql, readonly=readonly, l0_mode=l0_mode)
             return {
                 "authenticated": len(rows) > 0,
                 "blocked": False,
@@ -197,7 +219,7 @@ def oracle_login(level: str, req: LoginRequest):
                 "user": rows[0] if rows else None,
             }
         elif level == "l2":
-            with get_oracle_conn() as conn:
+            with get_oracle_conn(l0_mode=False) as conn:
                 with conn.cursor() as cur:
                     cur.execute(
                         "SELECT id, username, role FROM app_owner.users "
@@ -233,9 +255,15 @@ def oracle_login(level: str, req: LoginRequest):
         else:
             return JSONResponse(status_code=404, content={"detail": "Invalid defense level"})
     except oracledb.DatabaseError as e:
+        err_msg = str(e)
+        if _is_oracle_priv_or_integrity_err(err_msg):
+            return JSONResponse(
+                status_code=403,
+                content={"authenticated": False, "blocked": True, "rows_returned": 0, "reason": err_msg},
+            )
         return JSONResponse(
             status_code=500,
-            content={"authenticated": False, "blocked": False, "rows_returned": 0, "error": str(e)},
+            content={"authenticated": False, "blocked": False, "rows_returned": 0, "error": err_msg},
         )
 
 
@@ -252,15 +280,18 @@ def oracle_search(level: str, req: SearchRequest):
     kw = str(req.keyword)
 
     try:
-        if level in ("l0", "l1"):
+        if level in ("l0", "l1", "l0_leastpriv"):
+            readonly = level == "l0_leastpriv"
+            l0_mode = level.startswith("l0")
+            target_tbl = "app_owner.users_public_view" if readonly else "app_owner.users"
             sql = (
-                f"SELECT id, username, email, role FROM app_owner.users "
+                f"SELECT id, username, email, role FROM {target_tbl} "
                 f"WHERE username LIKE '%{kw}%'"
             )
-            rows = _oracle_exec_dynamic_select(sql)
+            rows = _oracle_exec_dynamic_select(sql, readonly=readonly, l0_mode=l0_mode)
             return {"blocked": False, "rows_returned": len(rows), "rows": rows}
         elif level == "l2":
-            with get_oracle_conn() as conn:
+            with get_oracle_conn(l0_mode=False) as conn:
                 with conn.cursor() as cur, conn.cursor() as out_cur:
                     cur.callproc("app_owner.sp_search_users_safe", [kw, out_cur])
                     rows = [
@@ -284,9 +315,15 @@ def oracle_search(level: str, req: SearchRequest):
         else:
             return JSONResponse(status_code=404, content={"detail": "Invalid defense level"})
     except oracledb.DatabaseError as e:
+        err_msg = str(e)
+        if _is_oracle_priv_or_integrity_err(err_msg):
+            return JSONResponse(
+                status_code=403,
+                content={"blocked": True, "rows_returned": 0, "rows": [], "reason": err_msg},
+            )
         return JSONResponse(
             status_code=500,
-            content={"blocked": False, "rows_returned": 0, "rows": [], "error": str(e)},
+            content={"blocked": False, "rows_returned": 0, "rows": [], "error": err_msg},
         )
 
 
@@ -311,9 +348,12 @@ def oracle_update(level: str, req: UpdateEmailRequest):
         table = "app_owner.users"
 
     try:
-        if level in ("l0", "l1"):
-            sql = f"UPDATE {table} SET email = '{email}' WHERE username = '{u}'"
-            with get_oracle_conn() as conn:
+        if level in ("l0", "l1", "l0_leastpriv"):
+            readonly = level == "l0_leastpriv"
+            l0_mode = level.startswith("l0")
+            target_table = "app_owner.users_public_view" if readonly else table
+            sql = f"UPDATE {target_table} SET email = '{email}' WHERE username = '{u}'"
+            with get_oracle_conn(readonly=readonly, l0_mode=l0_mode) as conn:
                 with conn.cursor() as cur:
                     plsql = """
                     DECLARE
@@ -329,7 +369,7 @@ def oracle_update(level: str, req: UpdateEmailRequest):
                     cnt = int(cnt_var.getvalue() or 0)
                     return {"updated": cnt > 0, "blocked": False, "rows_affected": cnt}
         elif level == "l2":
-            with get_oracle_conn() as conn:
+            with get_oracle_conn(l0_mode=False) as conn:
                 with conn.cursor() as cur:
                     cur.execute(
                         f"UPDATE {table} SET email = :email WHERE username = :u",
@@ -340,7 +380,7 @@ def oracle_update(level: str, req: UpdateEmailRequest):
                     conn.commit()
                     return {"updated": cnt > 0, "blocked": False, "rows_affected": cnt}
         elif level == "l3":
-            with get_oracle_conn(readonly=True) as conn:
+            with get_oracle_conn(readonly=True, l0_mode=False) as conn:
                 with conn.cursor() as cur:
                     if req.target_field == "role":
                         cur.execute(
@@ -400,10 +440,10 @@ def mongo_login(level: str, req: LoginRequest):
                 },
             )
 
-    readonly = level == "l3"
+    readonly = level in ("l3", "l0_leastpriv")
     client, db = get_mongo_db(readonly=readonly)
     try:
-        if level in ("l0", "l1"):
+        if level in ("l0", "l1", "l0_leastpriv"):
             query = {"username": req.username, "password": req.password}
         elif level in ("l2", "l3"):
             # L2/L3: フィールド値を文字列型に強制固定
@@ -442,10 +482,10 @@ def mongo_search(level: str, req: MongoRawQueryRequest):
                 },
             )
 
-    readonly = level == "l3"
+    readonly = level in ("l3", "l0_leastpriv")
     client, db = get_mongo_db(readonly=readonly)
     try:
-        if level == "l0":
+        if level in ("l0", "l0_leastpriv"):
             query = req.query if isinstance(req.query, dict) else {}
         elif level == "l1":
             query = sanitize_mongo_dict(req.query)
@@ -481,12 +521,12 @@ def mongo_update(level: str, req: MongoUpdateRequest):
                 content={"updated": False, "blocked": True, "rows_affected": 0, "reason": "Blocked by L1 $-operator check"},
             )
 
-    readonly = level == "l3"
+    readonly = level in ("l3", "l0_leastpriv")
     client, db = get_mongo_db(readonly=readonly)
     use_schema = req.integrity or (req.integrity_mode == "schema")
     col = db.users_integrity if use_schema else db.users
     try:
-        if level == "l0":
+        if level in ("l0", "l0_leastpriv"):
             update_doc = {"$set": {"email": req.email}}
             if req.extra_update:
                 for op, val in req.extra_update.items():

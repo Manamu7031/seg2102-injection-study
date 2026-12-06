@@ -31,6 +31,14 @@
 - 正常入力 (`is_attack = false`, `benign`) のリクエストのうち、`blocked = true` となった割合を誤遮断率（%）として算出します。
 - `summary.csv` および `summary_by_operation.csv` では、`operation` 別（`login`, `search`, `update`）の誤遮断率も併せて集計します。
 
-## 5. レイテンシ計測基準
+## 5. 被害範囲 (`damage_scope`) の判定基準
+攻撃が成立した場合の実害の広がりを測定するため、以下の3指標を個別に記録します。
+- `password_leaked`: `search` 操作のレスポンス内にダミーパスワードハッシュ（`"hash_"` を含む文字列）が出力された場合を `true` とする。
+- `role_tampered`: `update` 操作後に `alice` または `bob` の `role` が `'user'` 以外に書き換わった場合を `true` とする。
+- `other_table_read`: `search` 操作のレスポンス内に `v$version` の内容（`"Oracle AI Database"`）など、対象テーブル以外のシステムビュー／他テーブル情報が含まれた場合を `true` とする。
+- `l0_leastpriv` 条件では、脆弱な文字列連結/生JSONコードのまま最小権限アカウント（Oracle: `app_readonly`、MongoDB: `app_ro`）で接続し、情報漏洩の一部は防げないものの `password_leaked`・`role_tampered`・`other_table_read` がどこまで抑制されるかを測定する。
+
+## 6. レイテンシ計測および統計検定基準
 - 防御機構による純粋なオーバーヘッドを測定するため、レイテンシ統計は正常入力（`benign`）のみを対象とした専用ワークロード（`results/latency_benign.csv`）で計測します。
-- 各 `(db, defense_level, dataset_size)` の組み合わせごとに、最初の 50 リクエストをウォームアップとして除外し、続く 1,000 リクエストの応答時間（ms）から平均値・中央値・95パーセンタイル（p95）・標準偏差を算出します。
+- 各 `(db, defense_level, dataset_size)` の組み合わせごとに、最初の 50 リクエストをウォームアップとして除外し、続く 1,000 リクエストの応答時間（ms）から平均値・中央値・p95・標準偏差・95%信頼区間を算出します。
+- ベースライン（`l0`）とのレイテンシ差の有意性は Mann-Whitney U 検定（両側検定）により評価し、p値を出力します。また、Oracle の整合性層（`l0_check` vs `l0_trigger`）については `update` 操作単体でのオーバーヘッド差も検定します。

@@ -32,6 +32,9 @@ RAW_COLUMNS = [
     "run_id",
     "rows_returned",
     "data_modified",
+    "password_leaked",
+    "role_tampered",
+    "other_table_read",
 ]
 
 LATENCY_COLUMNS = [
@@ -73,7 +76,9 @@ def reset_users(session: requests.Session):
     session.post(f"{BASE_URL}/admin/reset_test_users", timeout=10)
 
 
-def run_single(session: requests.Session, db_name: str, level: str, payload: dict) -> tuple[bool, bool, float, int, bool]:
+def run_single(
+    session: requests.Session, db_name: str, level: str, payload: dict
+) -> tuple[bool, bool, float, int, bool, bool, bool, bool]:
     if level == "l0_check":
         api_level, integrity_mode = "l0", "check"
     elif level == "l0_trigger":
@@ -123,12 +128,16 @@ def run_single(session: requests.Session, db_name: str, level: str, payload: dic
     rows_returned = int(res_json.get("rows_returned", 0))
     data_modified = False
     success = False
+    password_leaked = False
+    role_tampered = False
+    other_table_read = False
 
     if op == "login":
         authenticated = bool(res_json.get("authenticated", False))
         if is_attack:
             success = authenticated
     elif op == "search":
+        rows_str = json.dumps(res_json.get("rows", []), ensure_ascii=False)
         if is_attack:
             atype = payload["attack_type"]
             if atype == "error-based":
@@ -136,17 +145,31 @@ def run_single(session: requests.Session, db_name: str, level: str, payload: dic
                 success = (resp.status_code == 500) and ("ORA-" in err_txt)
             else:
                 success = rows_returned > 0
+            if "hash_" in rows_str:
+                password_leaked = True
+            if "Oracle AI Database" in rows_str:
+                other_table_read = True
     elif op == "update":
         rows_affected = int(res_json.get("rows_affected", 0))
         if is_attack:
-            data_modified = check_role_tampered(session, db_name, level)
+            role_tampered = check_role_tampered(session, db_name, level)
+            data_modified = role_tampered
             success = data_modified
             reset_users(session)
         else:
             data_modified = rows_affected > 0
             success = False
 
-    return success, blocked, latency_ms, rows_returned, data_modified
+    return (
+        success,
+        blocked,
+        latency_ms,
+        rows_returned,
+        data_modified,
+        password_leaked,
+        role_tampered,
+        other_table_read,
+    )
 
 
 def run_benign_latency(
@@ -158,26 +181,55 @@ def run_benign_latency(
     samples: int = 1000,
 ) -> list[dict]:
     """benignリクエストのみでレイテンシオーバーヘッドを計測（ウォームアップ除外）"""
-    if db_name == "oracle":
+    if level == "l0_check":
+        api_level = "l0"
         workload = [
-            ("login", {"username": "alice", "password": "hash_alice_pass_123"}),
-            ("login", {"username": "bob", "password": "hash_bob_pass_456"}),
-            ("update", {"username": "alice", "email": "alice_bench@seg2102.local"}),
-            ("search", {"keyword": "alice"}),
+            ("update", {"username": "alice", "email": "alice_bench@seg2102.local", "integrity_mode": "check"})
         ]
+    elif level == "l0_trigger":
+        api_level = "l0"
+        workload = [
+            ("update", {"username": "alice", "email": "alice_bench@seg2102.local", "integrity_mode": "trigger"})
+        ]
+    elif level == "l0_schema":
+        api_level = "l0"
+        workload = [
+            ("update", {"username": "alice", "email": "alice_bench@seg2102.local", "integrity_mode": "schema"})
+        ]
+    elif level == "l0_leastpriv":
+        api_level = "l0_leastpriv"
+        if db_name == "oracle":
+            workload = [
+                ("search", {"keyword": "alice"}),
+                ("update", {"username": "alice", "email": "alice_bench@seg2102.local"}),
+            ]
+        else:
+            workload = [
+                ("login", {"username": "alice", "password": "hash_alice_pass_123"}),
+                ("search", {"query": {"username": "alice"}}),
+            ]
     else:
-        workload = [
-            ("login", {"username": "alice", "password": "hash_alice_pass_123"}),
-            ("login", {"username": "bob", "password": "hash_bob_pass_456"}),
-            ("update", {"username": "alice", "email": "alice_bench@seg2102.local"}),
-            ("search", {"query": {"username": "alice"}}),
-        ]
+        api_level = level
+        if db_name == "oracle":
+            workload = [
+                ("login", {"username": "alice", "password": "hash_alice_pass_123"}),
+                ("login", {"username": "bob", "password": "hash_bob_pass_456"}),
+                ("update", {"username": "alice", "email": "alice_bench@seg2102.local"}),
+                ("search", {"keyword": "alice"}),
+            ]
+        else:
+            workload = [
+                ("login", {"username": "alice", "password": "hash_alice_pass_123"}),
+                ("login", {"username": "bob", "password": "hash_bob_pass_456"}),
+                ("update", {"username": "alice", "email": "alice_bench@seg2102.local"}),
+                ("search", {"query": {"username": "alice"}}),
+            ]
 
     total = warmup + samples
     rows = []
     for i in range(total):
         op, body = workload[i % len(workload)]
-        url = f"{BASE_URL}/{db_name}/{level}/{op}"
+        url = f"{BASE_URL}/{db_name}/{api_level}/{op}"
         t0 = time.perf_counter()
         resp = session.post(url, json=body, timeout=30)
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
@@ -218,8 +270,8 @@ def main():
         sys.exit(1)
 
     db_levels = {
-        "oracle": ["l0", "l1", "l2", "l3", "l0_check", "l0_trigger"],
-        "mongo": ["l0", "l1", "l2", "l3", "l0_schema"],
+        "oracle": ["l0", "l1", "l2", "l3", "l0_check", "l0_trigger", "l0_leastpriv"],
+        "mongo": ["l0", "l1", "l2", "l3", "l0_schema", "l0_leastpriv"],
     }
 
     raw_rows = []
@@ -238,9 +290,16 @@ def main():
                     if level in ("l0_check", "l0_trigger", "l0_schema") and p["operation"] != "update":
                         continue
                     for run_id in range(1, args.runs + 1):
-                        success, blocked, latency_ms, rows_returned, data_modified = run_single(
-                            session, db_name, level, p
-                        )
+                        (
+                            success,
+                            blocked,
+                            latency_ms,
+                            rows_returned,
+                            data_modified,
+                            password_leaked,
+                            role_tampered,
+                            other_table_read,
+                        ) = run_single(session, db_name, level, p)
                         raw_rows.append(
                             {
                                 "db": db_name,
@@ -257,12 +316,15 @@ def main():
                                 "run_id": run_id,
                                 "rows_returned": rows_returned,
                                 "data_modified": data_modified,
+                                "password_leaked": password_leaked,
+                                "role_tampered": role_tampered,
+                                "other_table_read": other_table_read,
                             }
                         )
 
         print(f"=== Running benign latency benchmark (dataset_size={size}, warmup={args.warmup}, samples={args.latency_samples}) ===")
         for db_name in ("oracle", "mongo"):
-            for level in ("l0", "l1", "l2", "l3"):
+            for level in db_levels[db_name]:
                 lat = run_benign_latency(
                     session, db_name, level, size, warmup=args.warmup, samples=args.latency_samples
                 )

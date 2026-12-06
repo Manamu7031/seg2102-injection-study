@@ -13,6 +13,9 @@ oracle,l3,search,405,0,0.0
 oracle,l3,update,150,0,0.0
 oracle,l0_check,update,150,0,0.0
 oracle,l0_trigger,update,150,0,0.0
+oracle,l0_leastpriv,login,270,210,77.78
+oracle,l0_leastpriv,search,405,0,0.0
+oracle,l0_leastpriv,update,150,0,0.0
 mongo,l0,login,270,0,0.0
 mongo,l0,search,405,0,0.0
 mongo,l0,update,150,0,0.0
@@ -26,3 +29,6 @@ mongo,l3,login,270,0,0.0
 mongo,l3,search,405,0,0.0
 mongo,l3,update,150,0,0.0
 mongo,l0_schema,update,150,0,0.0
+mongo,l0_leastpriv,login,270,0,0.0
+mongo,l0_leastpriv,search,405,0,0.0
+mongo,l0_leastpriv,update,150,150,100.0
