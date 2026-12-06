@@ -1,0 +1,55 @@
+services:
+  oracle:
+    image: gvenzl/oracle-free:latest
+    container_name: seg2102_oracle
+    ports:
+      - "127.0.0.1:1521:1521"
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_PASSWORD:-OraclePass123}
+    volumes:
+      - ./db/oracle/init.sql:/container-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  mongo:
+    image: mongo:7
+    container_name: seg2102_mongo
+    ports:
+      - "127.0.0.1:27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS:-MongoRoot123}
+      MONGO_INITDB_DATABASE: seg2102
+    volumes:
+      - ./db/mongo/init.js:/docker-entrypoint-initdb.d/01_init.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  api:
+    build:
+      context: ./api
+    container_name: seg2102_api
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      ORACLE_DSN: oracle:1521/FREEPDB1
+      ORACLE_USER: app_owner
+      ORACLE_PASS: AppOwner123
+      ORACLE_READONLY_USER: app_readonly
+      ORACLE_READONLY_PASS: AppReadOnly123
+      MONGO_URI_RW: mongodb://app_rw:AppRw123@mongo:27017/seg2102?authSource=seg2102
+      MONGO_URI_RO: mongodb://app_ro:AppRo123@mongo:27017/seg2102?authSource=seg2102
+      MONGO_DB: seg2102
+    depends_on:
+      oracle:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy

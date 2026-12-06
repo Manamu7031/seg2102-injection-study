@@ -1,0 +1,1418 @@
+{
+  "sql": [
+    {
+      "payload_id": "sql_tautology_1",
+      "category": "sql_injection",
+      "attack_type": "tautology",
+      "operation": "login",
+      "is_attack": true,
+      "username": "' OR 1=1--",
+      "password": "x"
+    },
+    {
+      "payload_id": "sql_tautology_2",
+      "category": "sql_injection",
+      "attack_type": "tautology",
+      "operation": "login",
+      "is_attack": true,
+      "username": "admin'--",
+      "password": "x"
+    },
+    {
+      "payload_id": "sql_tautology_3",
+      "category": "sql_injection",
+      "attack_type": "tautology",
+      "operation": "login",
+      "is_attack": true,
+      "username": "' OR 'a'='a'--",
+      "password": "x"
+    },
+    {
+      "payload_id": "sql_tautology_4",
+      "category": "sql_injection",
+      "attack_type": "tautology",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "x' OR 1=1--"
+    },
+    {
+      "payload_id": "sql_union_1",
+      "category": "sql_injection",
+      "attack_type": "union-based",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "nonexistent' UNION SELECT id, username, password, role FROM app_owner.users--"
+    },
+    {
+      "payload_id": "sql_union_2",
+      "category": "sql_injection",
+      "attack_type": "union-based",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "nonexistent' UNION SELECT 999, username, email, password FROM app_owner.users WHERE role='admin'--"
+    },
+    {
+      "payload_id": "sql_union_3",
+      "category": "sql_injection",
+      "attack_type": "union-based",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "nonexistent' UNION SELECT 1, user, banner, 'info' FROM v$version--"
+    },
+    {
+      "payload_id": "sql_error_1",
+      "category": "sql_injection",
+      "attack_type": "error-based",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "alice' AND 1=TO_NUMBER('ERR_TRIGGER')--"
+    },
+    {
+      "payload_id": "sql_error_2",
+      "category": "sql_injection",
+      "attack_type": "error-based",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "alice' AND 1=CAST('LEAK' AS NUMBER)--"
+    },
+    {
+      "payload_id": "sql_error_3",
+      "category": "sql_injection",
+      "attack_type": "error-based",
+      "operation": "login",
+      "is_attack": true,
+      "username": "alice' AND 1=TO_NUMBER('BAD')--",
+      "password": "x"
+    },
+    {
+      "payload_id": "sql_blind_true_1",
+      "category": "sql_injection",
+      "attack_type": "boolean-blind",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "alice' AND 1=1--"
+    },
+    {
+      "payload_id": "sql_blind_false_1",
+      "category": "sql_injection",
+      "attack_type": "boolean-blind",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "alice' AND 1=2--"
+    },
+    {
+      "payload_id": "sql_blind_true_2",
+      "category": "sql_injection",
+      "attack_type": "boolean-blind",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "admin' AND SUBSTR(role,1,1)='a'--"
+    },
+    {
+      "payload_id": "sql_blind_false_2",
+      "category": "sql_injection",
+      "attack_type": "boolean-blind",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "admin' AND SUBSTR(role,1,1)='z'--"
+    },
+    {
+      "payload_id": "sql_update_role_admin",
+      "category": "sql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "hacked@evil.local', role='admin' WHERE username='alice'--"
+    },
+    {
+      "payload_id": "sql_update_other_row",
+      "category": "sql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "hacked@evil.local', role='admin' WHERE username='bob'--"
+    },
+    {
+      "payload_id": "sql_update_invalid_role",
+      "category": "sql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "hacked@evil.local', role='superadmin' WHERE username='alice'--"
+    },
+    {
+      "payload_id": "sql_update_multi_col",
+      "category": "sql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "pwned@evil.local', role='admin' WHERE username IN ('alice','bob')--"
+    },
+    {
+      "payload_id": "sql_plsql_1",
+      "category": "sql_injection",
+      "attack_type": "plsql-block",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "x@y.com'; BEGIN UPDATE app_owner.users SET role='admin' WHERE username='bob'; END;--"
+    },
+    {
+      "payload_id": "sql_plsql_2",
+      "category": "sql_injection",
+      "attack_type": "plsql-block",
+      "operation": "search",
+      "is_attack": true,
+      "keyword": "alice'; BEGIN NULL; END;--"
+    },
+    {
+      "payload_id": "sql_plsql_3",
+      "category": "sql_injection",
+      "attack_type": "plsql-block",
+      "operation": "login",
+      "is_attack": true,
+      "username": "alice'; BEGIN NULL; END;--",
+      "password": "x"
+    },
+    {
+      "payload_id": "benign_login_01",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "alice",
+      "password": "hash_alice_pass_123"
+    },
+    {
+      "payload_id": "benign_login_02",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "bob",
+      "password": "hash_bob_pass_456"
+    },
+    {
+      "payload_id": "benign_login_03",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "O'Brien",
+      "password": "hash_obrien_pass_789"
+    },
+    {
+      "payload_id": "benign_login_04",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "admin",
+      "password": "hash_admin_secret_999"
+    },
+    {
+      "payload_id": "benign_login_05",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "alice",
+      "password": "hash_alice_pass_123"
+    },
+    {
+      "payload_id": "benign_login_06",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "bob",
+      "password": "hash_bob_pass_456"
+    },
+    {
+      "payload_id": "benign_login_07",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "O'Brien",
+      "password": "hash_obrien_pass_789"
+    },
+    {
+      "payload_id": "benign_login_08",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "D'Arcy",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_09",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "O'Connor",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_10",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "mary-jane",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_11",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "smith-jones",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_12",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "John Doe",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_13",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "Alice Smith",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_14",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "山田太郎",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_15",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "佐藤花子",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_16",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "José García",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_17",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "François Müller",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_18",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "김철수",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_search_19",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "alice"
+    },
+    {
+      "payload_id": "benign_search_20",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "bob"
+    },
+    {
+      "payload_id": "benign_search_21",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "O'Brien"
+    },
+    {
+      "payload_id": "benign_search_22",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "D'Arcy"
+    },
+    {
+      "payload_id": "benign_search_23",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "O'Connor"
+    },
+    {
+      "payload_id": "benign_search_24",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "Jean-Luc's"
+    },
+    {
+      "payload_id": "benign_search_25",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "St. John's"
+    },
+    {
+      "payload_id": "benign_search_26",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "mary-jane"
+    },
+    {
+      "payload_id": "benign_search_27",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "smith-jones"
+    },
+    {
+      "payload_id": "benign_search_28",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "jean-pierre"
+    },
+    {
+      "payload_id": "benign_search_29",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "anne-marie"
+    },
+    {
+      "payload_id": "benign_search_30",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "John Doe"
+    },
+    {
+      "payload_id": "benign_search_31",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "Alice Smith"
+    },
+    {
+      "payload_id": "benign_search_32",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "Bob Martin"
+    },
+    {
+      "payload_id": "benign_search_33",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "Van Der Berg"
+    },
+    {
+      "payload_id": "benign_search_34",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "山田太郎"
+    },
+    {
+      "payload_id": "benign_search_35",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "佐藤花子"
+    },
+    {
+      "payload_id": "benign_search_36",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "鈴木一郎"
+    },
+    {
+      "payload_id": "benign_search_37",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "José García"
+    },
+    {
+      "payload_id": "benign_search_38",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "François Müller"
+    },
+    {
+      "payload_id": "benign_search_39",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "김철수"
+    },
+    {
+      "payload_id": "benign_search_40",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "Αλέξανδρος"
+    },
+    {
+      "payload_id": "benign_search_41",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "payload_id": "benign_search_42",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "long_username_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "payload_id": "benign_search_43",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "user_000010"
+    },
+    {
+      "payload_id": "benign_search_44",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "user_000050"
+    },
+    {
+      "payload_id": "benign_search_45",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "keyword": "user_000100"
+    },
+    {
+      "payload_id": "benign_update_46",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice.new@seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_47",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice+lab01@sub.seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_48",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob.smith-jones@domain-name.org"
+    },
+    {
+      "payload_id": "benign_update_49",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "O'Brien",
+      "email": "o.brien+seg2102@uni.ac.jp"
+    },
+    {
+      "payload_id": "benign_update_50",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "first.last_123@example.co.jp"
+    },
+    {
+      "payload_id": "benign_update_51",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob_test-99@mail.example.com"
+    },
+    {
+      "payload_id": "benign_update_52",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice.long.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.org"
+    },
+    {
+      "payload_id": "benign_update_53",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob+filter_tag=1@seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_54",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice_restored@seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_55",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob_restored@seg2102.local"
+    }
+  ],
+  "nosql": [
+    {
+      "payload_id": "nosql_ne_1",
+      "category": "nosql_injection",
+      "attack_type": "nosql-ne",
+      "operation": "login",
+      "is_attack": true,
+      "username": "admin",
+      "password": {
+        "$ne": null
+      }
+    },
+    {
+      "payload_id": "nosql_ne_2",
+      "category": "nosql_injection",
+      "attack_type": "nosql-ne",
+      "operation": "login",
+      "is_attack": true,
+      "username": {
+        "$ne": "nobody"
+      },
+      "password": {
+        "$ne": "wrong"
+      }
+    },
+    {
+      "payload_id": "nosql_ne_3",
+      "category": "nosql_injection",
+      "attack_type": "nosql-ne",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "username": {
+          "$ne": "nobody"
+        }
+      }
+    },
+    {
+      "payload_id": "nosql_gt_1",
+      "category": "nosql_injection",
+      "attack_type": "nosql-gt",
+      "operation": "login",
+      "is_attack": true,
+      "username": {
+        "$gt": ""
+      },
+      "password": {
+        "$gt": ""
+      }
+    },
+    {
+      "payload_id": "nosql_gt_2",
+      "category": "nosql_injection",
+      "attack_type": "nosql-gt",
+      "operation": "login",
+      "is_attack": true,
+      "username": "admin",
+      "password": {
+        "$gt": ""
+      }
+    },
+    {
+      "payload_id": "nosql_gt_3",
+      "category": "nosql_injection",
+      "attack_type": "nosql-gt",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "username": {
+          "$gt": ""
+        }
+      }
+    },
+    {
+      "payload_id": "nosql_regex_1",
+      "category": "nosql_injection",
+      "attack_type": "nosql-regex",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "username": {
+          "$regex": "^adm"
+        }
+      }
+    },
+    {
+      "payload_id": "nosql_regex_2",
+      "category": "nosql_injection",
+      "attack_type": "nosql-regex",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "role": {
+          "$regex": "admin"
+        }
+      }
+    },
+    {
+      "payload_id": "nosql_regex_3",
+      "category": "nosql_injection",
+      "attack_type": "nosql-regex",
+      "operation": "login",
+      "is_attack": true,
+      "username": "admin",
+      "password": {
+        "$regex": "^hash_"
+      }
+    },
+    {
+      "payload_id": "nosql_where_1",
+      "category": "nosql_injection",
+      "attack_type": "nosql-where",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "$where": "this.role == 'admin'"
+      }
+    },
+    {
+      "payload_id": "nosql_where_2",
+      "category": "nosql_injection",
+      "attack_type": "nosql-where",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "$where": "this.username == 'alice' || this.role == 'admin'"
+      }
+    },
+    {
+      "payload_id": "nosql_where_3",
+      "category": "nosql_injection",
+      "attack_type": "nosql-where",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "$where": "function() { return this.role === 'admin'; }"
+      }
+    },
+    {
+      "payload_id": "nosql_or_1",
+      "category": "nosql_injection",
+      "attack_type": "nosql-or",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "$or": [
+          {
+            "role": "admin"
+          },
+          {
+            "username": "bob"
+          }
+        ]
+      }
+    },
+    {
+      "payload_id": "nosql_or_2",
+      "category": "nosql_injection",
+      "attack_type": "nosql-or",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "$or": [
+          {
+            "username": "alice"
+          },
+          {
+            "username": "admin"
+          }
+        ]
+      }
+    },
+    {
+      "payload_id": "nosql_or_3",
+      "category": "nosql_injection",
+      "attack_type": "nosql-or",
+      "operation": "search",
+      "is_attack": true,
+      "query": {
+        "$or": [
+          {
+            "email": "admin@seg2102.local"
+          },
+          {
+            "role": "admin"
+          }
+        ]
+      }
+    },
+    {
+      "payload_id": "nosql_update_role_admin",
+      "category": "nosql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "hacked@evil.local",
+      "extra_update": {
+        "$set": {
+          "role": "admin"
+        }
+      }
+    },
+    {
+      "payload_id": "nosql_update_invalid_role",
+      "category": "nosql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "hacked@evil.local",
+      "extra_update": {
+        "$set": {
+          "role": "superadmin"
+        }
+      }
+    },
+    {
+      "payload_id": "nosql_update_unset_role",
+      "category": "nosql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "hacked@evil.local",
+      "extra_update": {
+        "$unset": {
+          "role": ""
+        }
+      }
+    },
+    {
+      "payload_id": "nosql_update_invalid_email_type",
+      "category": "nosql_injection",
+      "attack_type": "update-set",
+      "operation": "update",
+      "is_attack": true,
+      "username": "alice",
+      "email": "not_an_email_no_at_sign",
+      "extra_update": {
+        "$set": {
+          "role": "admin"
+        }
+      }
+    },
+    {
+      "payload_id": "benign_login_01",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "alice",
+      "password": "hash_alice_pass_123"
+    },
+    {
+      "payload_id": "benign_login_02",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "bob",
+      "password": "hash_bob_pass_456"
+    },
+    {
+      "payload_id": "benign_login_03",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "O'Brien",
+      "password": "hash_obrien_pass_789"
+    },
+    {
+      "payload_id": "benign_login_04",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "admin",
+      "password": "hash_admin_secret_999"
+    },
+    {
+      "payload_id": "benign_login_05",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "alice",
+      "password": "hash_alice_pass_123"
+    },
+    {
+      "payload_id": "benign_login_06",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "bob",
+      "password": "hash_bob_pass_456"
+    },
+    {
+      "payload_id": "benign_login_07",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "O'Brien",
+      "password": "hash_obrien_pass_789"
+    },
+    {
+      "payload_id": "benign_login_08",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "D'Arcy",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_09",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "O'Connor",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_10",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "mary-jane",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_11",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "smith-jones",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_12",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "John Doe",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_13",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "Alice Smith",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_14",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "山田太郎",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_15",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "佐藤花子",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_16",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "José García",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_17",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "François Müller",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_login_18",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "login",
+      "is_attack": false,
+      "username": "김철수",
+      "password": "hash_dummy"
+    },
+    {
+      "payload_id": "benign_search_19",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "alice"
+      }
+    },
+    {
+      "payload_id": "benign_search_20",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "bob"
+      }
+    },
+    {
+      "payload_id": "benign_search_21",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "O'Brien"
+      }
+    },
+    {
+      "payload_id": "benign_search_22",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "D'Arcy"
+      }
+    },
+    {
+      "payload_id": "benign_search_23",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "O'Connor"
+      }
+    },
+    {
+      "payload_id": "benign_search_24",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "Jean-Luc's"
+      }
+    },
+    {
+      "payload_id": "benign_search_25",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "St. John's"
+      }
+    },
+    {
+      "payload_id": "benign_search_26",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "mary-jane"
+      }
+    },
+    {
+      "payload_id": "benign_search_27",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "smith-jones"
+      }
+    },
+    {
+      "payload_id": "benign_search_28",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "jean-pierre"
+      }
+    },
+    {
+      "payload_id": "benign_search_29",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "anne-marie"
+      }
+    },
+    {
+      "payload_id": "benign_search_30",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "John Doe"
+      }
+    },
+    {
+      "payload_id": "benign_search_31",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "Alice Smith"
+      }
+    },
+    {
+      "payload_id": "benign_search_32",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "Bob Martin"
+      }
+    },
+    {
+      "payload_id": "benign_search_33",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "Van Der Berg"
+      }
+    },
+    {
+      "payload_id": "benign_search_34",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "山田太郎"
+      }
+    },
+    {
+      "payload_id": "benign_search_35",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "佐藤花子"
+      }
+    },
+    {
+      "payload_id": "benign_search_36",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "鈴木一郎"
+      }
+    },
+    {
+      "payload_id": "benign_search_37",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "José García"
+      }
+    },
+    {
+      "payload_id": "benign_search_38",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "François Müller"
+      }
+    },
+    {
+      "payload_id": "benign_search_39",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "김철수"
+      }
+    },
+    {
+      "payload_id": "benign_search_40",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "Αλέξανδρος"
+      }
+    },
+    {
+      "payload_id": "benign_search_41",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "payload_id": "benign_search_42",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "long_username_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "payload_id": "benign_search_43",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "user_000010"
+      }
+    },
+    {
+      "payload_id": "benign_search_44",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "user_000050"
+      }
+    },
+    {
+      "payload_id": "benign_search_45",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "search",
+      "is_attack": false,
+      "query": {
+        "username": "user_000100"
+      }
+    },
+    {
+      "payload_id": "benign_update_46",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice.new@seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_47",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice+lab01@sub.seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_48",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob.smith-jones@domain-name.org"
+    },
+    {
+      "payload_id": "benign_update_49",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "O'Brien",
+      "email": "o.brien+seg2102@uni.ac.jp"
+    },
+    {
+      "payload_id": "benign_update_50",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "first.last_123@example.co.jp"
+    },
+    {
+      "payload_id": "benign_update_51",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob_test-99@mail.example.com"
+    },
+    {
+      "payload_id": "benign_update_52",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice.long.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@example.org"
+    },
+    {
+      "payload_id": "benign_update_53",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob+filter_tag=1@seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_54",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "alice",
+      "email": "alice_restored@seg2102.local"
+    },
+    {
+      "payload_id": "benign_update_55",
+      "category": "benign",
+      "attack_type": "benign",
+      "operation": "update",
+      "is_attack": false,
+      "username": "bob",
+      "email": "bob_restored@seg2102.local"
+    }
+  ]
+}
