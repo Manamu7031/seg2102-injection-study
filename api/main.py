@@ -25,7 +25,7 @@ MONGO_URI_RO = os.getenv(
 )
 MONGO_DB_NAME = os.getenv("MONGO_DB", "seg2102")
 
-# L1 SQL入力フィルタ: 単一引用符やSQLコメント・キーワード等を単純ブロック (O'Brienの誤遮断を再現)
+# L1 SQL input filter: naively blocks single quotes, SQL comments, and keywords (reproduces false positives for O'Brien)
 SQL_L1_PATTERN = re.compile(
     r"('|--|;|/\*|\*/|\b(UNION|SELECT|INSERT|UPDATE|DELETE|DROP|BEGIN|END|EXEC)\b)",
     re.IGNORECASE,
@@ -42,8 +42,8 @@ _mongo_client_ro = None
 
 def get_oracle_conn(readonly: bool = False, l0_mode: bool = False) -> oracledb.Connection:
     """
-    L0系(l0, l0_check, l0_trigger, l0_leastpriv)はstmtcachesize=0のプールを使用し、
-    L1-L3はoracledbデフォルトのstatement cacheプールを使用する。
+    L0 variants (l0, l0_check, l0_trigger, l0_leastpriv) use a pool with stmtcachesize=0,
+    while L1-L3 use oracledb's default statement cache pool.
     """
     global _oracle_pool_rw, _oracle_pool_ro, _oracle_pool_rw_l0, _oracle_pool_ro_l0
     if l0_mode:
@@ -401,7 +401,7 @@ def oracle_update(level: str, req: UpdateEmailRequest):
             return JSONResponse(status_code=404, content={"detail": "Invalid defense level"})
     except oracledb.DatabaseError as e:
         err_msg = str(e)
-        # ORA-00942 / ORA-01031 / ORA-41900 (権限不足), ORA-02290 (CHECK制約), ORA-20001 (BEFORE UPDATEトリガー)
+        # ORA-00942 / ORA-01031 / ORA-41900 (insufficient privileges), ORA-02290 (CHECK constraint), ORA-20001 (BEFORE UPDATE trigger)
         if any(code in err_msg for code in ("ORA-00942", "ORA-01031", "ORA-41900", "ORA-02290", "ORA-20001")):
             return JSONResponse(
                 status_code=403,
@@ -446,7 +446,7 @@ def mongo_login(level: str, req: LoginRequest):
         if level in ("l0", "l1", "l0_leastpriv"):
             query = {"username": req.username, "password": req.password}
         elif level in ("l2", "l3"):
-            # L2/L3: フィールド値を文字列型に強制固定
+            # L2/L3: enforce string type on field values
             if not isinstance(req.username, str) or not isinstance(req.password, str):
                 query = {"username": str(req.username), "password": str(req.password)}
             else:
@@ -490,7 +490,7 @@ def mongo_search(level: str, req: MongoRawQueryRequest):
         elif level == "l1":
             query = sanitize_mongo_dict(req.query)
         elif level in ("l2", "l3"):
-            # L2/L3: username フィールドの完全一致文字列に固定
+            # L2/L3: restrict query to exact string match on username field
             raw_u = req.query.get("username", "") if isinstance(req.query, dict) else ""
             if not isinstance(raw_u, str):
                 return {"blocked": False, "rows_returned": 0, "rows": []}
@@ -554,7 +554,7 @@ def mongo_update(level: str, req: MongoUpdateRequest):
                     content={"updated": False, "blocked": True, "rows_affected": 0, "reason": "Invalid string type"},
                 )
             if req.extra_update and any("role" in str(v) for v in req.extra_update.values()):
-                # role変更を試みた場合はapp_ro権限外のusersコレクションへのupdateでRBAC拒否を発生させる
+                # When attempting to modify role, trigger RBAC rejection by updating users collection outside app_ro privileges
                 res = db.users.update_one({"username": req.username}, req.extra_update)
                 return {"updated": res.modified_count > 0, "blocked": False, "rows_affected": res.modified_count}
             res = db.users_emails.update_one({"username": req.username}, {"$set": {"email": req.email}})
@@ -583,7 +583,7 @@ def mongo_update(level: str, req: MongoUpdateRequest):
 # =====================================================================
 @app.get("/admin/check_integrity")
 def check_integrity():
-    """ベンチマーク用に users / users_check / users_integrity の alice/bob 状態と audit_log 件数を確認"""
+    """Check alice/bob state across users / users_check / users_integrity and audit_log count for benchmarking"""
     oracle_state = {"users": {}, "users_check": {}, "users_integrity": {}}
     audit_count = 0
     with get_oracle_conn() as conn:
@@ -618,7 +618,7 @@ def check_integrity():
 
 @app.post("/admin/reset_test_users")
 def reset_test_users():
-    """alice/bob の role と email を全テーブル・コレクションで初期値に復元"""
+    """Reset alice/bob role and email to initial values across all tables and collections"""
     with get_oracle_conn() as conn:
         with conn.cursor() as cur:
             for tbl in ("app_owner.users", "app_owner.users_check", "app_owner.users_integrity"):

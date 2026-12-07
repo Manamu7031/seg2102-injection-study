@@ -1,61 +1,61 @@
-# SEG2102: SQLとNoSQLにおけるインジェクション攻撃の防御手法の比較
+# SEG2102: Comparison of Defense Mechanisms Against SQL and NoSQL Injection Attacks
 
-Oracle Database Free（SQL）と MongoDB（NoSQL）を対象に、防御レベル別（L0〜L3および整合性層）の攻撃成功率・誤遮断率・整合性違反・レイテンシオーバーヘッドを計測・比較する再現可能な実験環境です。
+A reproducible experimental environment for measuring and comparing attack success rate, false positive rate, integrity violations, and latency overhead across defense levels (L0–L3 and integrity layers) targeting Oracle Database Free (SQL) and MongoDB (NoSQL).
 
-## ディレクトリ構成
-- `docker-compose.yml`: Oracle Database Free (`gvenzl/oracle-free`), MongoDB (`mongo:7`), Python 3.12 + FastAPI API サーバー（すべて `127.0.0.1` にバインド）
-- `db/oracle/init.sql`: Oracle スキーマ（`users`, `users_check`, `users_integrity`, `audit_log`, 最小権限ユーザー `app_readonly` への `users_public_view` SELECT + `UPDATE(email)` 付与, トリガー, ストアドプロシージャ）
-- `db/mongo/init.js`: MongoDB 初期化（`users`, `users_emails`, `$jsonSchema` 付き `users_integrity`, `app_rw`, カスタムロール `app_l3_role` を持つ `app_ro`）
-- `api/main.py`: 防御レベル L0〜L3 および整合性検証用エンドポイント
-- `attacks/payloads.json`: SQL / NoSQL 攻撃ペイロード（各種別 3〜4パターン）および多様な `benign` 入力（各55件）
-- `seed/seed.py`: 1k / 10k / 100k 件のシードデータ生成スクリプト（`username` インデックス付与）
-- `bench/run.py`: 攻撃・整合性検証（各5回）および `benign` 専用レイテンシ計測（ウォームアップ50件除外＋1,000件計測）
-- `analysis/summary.py`: 集計 CSV およびグラフ PNG 生成スクリプト
-- `docs/criteria.md`: 攻撃成功・遮断・改ざん・被害範囲・誤遮断・レイテンシの判定基準定義
-- `docs/limitations.md`: 実験設計および環境上の制約事項
-- `SECURITY.md`: 教育目的・ローカル限定実行に関する方針
+## Directory Structure
+- `docker-compose.yml`: Oracle Database Free (`gvenzl/oracle-free`), MongoDB (`mongo:7`), and Python 3.12 + FastAPI API server (all bound to `127.0.0.1`)
+- `db/oracle/init.sql`: Oracle schema (`users`, `users_check`, `users_integrity`, `audit_log`, least-privilege user `app_readonly` granted `SELECT` on `users_public_view` + `UPDATE(email)`, triggers, and stored procedures)
+- `db/mongo/init.js`: MongoDB initialization (`users`, `users_emails`, `users_integrity` with `$jsonSchema`, `app_rw`, and `app_ro` with custom role `app_l3_role`)
+- `api/main.py`: API endpoints for defense levels L0–L3 and integrity verification
+- `attacks/payloads.json`: SQL / NoSQL attack payloads (3–4 patterns per category) and diverse `benign` inputs (55 cases each)
+- `seed/seed.py`: Seed data generation script for 1k / 10k / 100k rows (with `username` index)
+- `bench/run.py`: Security and integrity tests (5 runs each) and dedicated `benign` latency benchmark (50 warmup requests excluded + 1,000 measured requests)
+- `analysis/summary.py`: Aggregation CSV and PNG chart generation script
+- `docs/criteria.md`: Evaluation criteria for attack success, blocking, tampering, damage scope, false positives, and latency
+- `docs/limitations.md`: Experimental design and environmental limitations
+- `SECURITY.md`: Policy on educational purpose and local-only execution
 
-## 実行手順
+## How to Run
 
-### 1. Docker 環境の起動
+### 1. Start the Docker Environment
 ```bash
 docker compose up -d --build
 ```
 
-ヘルスチェック確認:
+Verify health check:
 ```bash
 curl -s http://127.0.0.1:8000/health
 ```
 
-### 2. Python 仮想環境のセットアップ（初回のみ）
+### 2. Set Up the Python Virtual Environment (First Time Only)
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-host.txt
 ```
 
-### 3. ベンチマークの実行
-`1k` / `10k` / `100k` の各データサイズについて、シード投入、セキュリティ・整合性テスト（各5回）、`benign` レイテンシ計測（ウォームアップ50件除外＋1,000件計測）を自動実行します。
+### 3. Run the Benchmark
+Automatically seeds each dataset size (`1k` / `10k` / `100k`), runs security and integrity tests (5 runs each), and executes the `benign` latency benchmark (50 warmup excluded + 1,000 samples).
 ```bash
 .venv/bin/python bench/run.py --sizes 1k 10k 100k --runs 5 --warmup 50 --latency-samples 1000
 ```
 
-### 4. 集計とグラフ生成
+### 4. Aggregate Results and Generate Charts
 ```bash
 .venv/bin/python analysis/summary.py
 ```
 
-出力ファイル（`results/`）:
-- `raw.csv`: 全攻撃・整合性テストの生ログ（9,660件）
-- `latency_benign.csv`: `benign` 専用レイテンシ計測生データ（24,000件）
-- `summary.csv`: 防御レベル別の攻撃成功率・被害範囲・操作別誤遮断率・レイテンシ統計（平均・中央値・p95・標準偏差・95%信頼区間・Mann-Whitney U検定 p値）
-- `summary_integrity_overhead.csv`: `update` 操作における整合性層（`l0_check` vs `l0_trigger` 等）のオーバーヘッド比較および検定結果
-- `summary_by_attack_type.csv`: 攻撃種別（`attack_type`）ごとの攻撃成功率詳細
-- `summary_by_operation.csv`: 操作種別（`operation`）ごとの誤遮断率詳細
-- `attack_success_rate.png`: 防御レベル別攻撃成功率の棒グラフ
-- `latency_by_defense_level.png`: `benign` 平均レイテンシの防御レベル別比較棒グラフ
-- `latency_by_dataset_size.png`: データセットサイズ（1k / 10k / 100k）別レイテンシ折れ線グラフ
+Output files (`results/`):
+- `raw.csv`: Raw log of all attack and integrity tests (11,910 rows)
+- `latency_benign.csv`: Raw data for the dedicated `benign` latency benchmark (39,000 rows)
+- `summary.csv`: Summary by defense level including attack success rate, damage scope, per-operation false positive rate, and latency statistics (mean, median, p95, standard deviation, 95% confidence interval, and Mann-Whitney U test p-value)
+- `summary_integrity_overhead.csv`: Overhead comparison and statistical test results for integrity layers (`l0_check` vs `l0_trigger`, etc.) on `update` operations
+- `summary_by_attack_type.csv`: Detailed attack success rates by `attack_type`
+- `summary_by_operation.csv`: Detailed false positive rates by `operation`
+- `attack_success_rate.png`: Bar chart of attack success rates by defense level
+- `latency_by_defense_level.png`: Bar chart comparing `benign` average latency across defense levels
+- `latency_by_dataset_size.png`: Line chart of latency across dataset sizes (1k / 10k / 100k)
 
-### 5. 停止（この実験環境のみ）
+### 5. Stop (This Experiment Environment Only)
 ```bash
 docker compose down
 ```

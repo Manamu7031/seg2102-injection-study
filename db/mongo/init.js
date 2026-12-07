@@ -1,13 +1,13 @@
 db = db.getSiblingDB("seg2102");
 
-// アプリ用読み書きユーザー (L0-L2用)
+// Application read-write user (for L0-L2)
 db.createUser({
   user: "app_rw",
   pwd: "AppRw123",
   roles: [{ role: "readWrite", db: "seg2102" }]
 });
 
-// L3用カスタムロール: usersはfindのみ、users_emailsはfind+updateのみ許可
+// Custom role for L3: find only on users, find+update only on users_emails
 db.createRole({
   role: "app_l3_role",
   privileges: [
@@ -17,14 +17,14 @@ db.createRole({
   roles: []
 });
 
-// 最小権限ユーザー (L3用)
+// Least-privilege user (for L3)
 db.createUser({
   user: "app_ro",
   pwd: "AppRo123",
   roles: [{ role: "app_l3_role", db: "seg2102" }]
 });
 
-// メインコレクション: users
+// Main collection: users
 db.createCollection("users");
 db.users.insertMany([
   { id: 1, username: "admin", password: "hash_admin_secret_999", email: "admin@seg2102.local", role: "admin" },
@@ -33,7 +33,7 @@ db.users.insertMany([
   { id: 4, username: "O'Brien", password: "hash_obrien_pass_789", email: "obrien@seg2102.local", role: "user" }
 ]);
 
-// L3 email更新用コレクション: users_emails (roleフィールドを持たない分離コレクション)
+// Collection for L3 email updates: users_emails (separated collection without role field)
 db.createCollection("users_emails");
 db.users_emails.insertMany([
   { id: 1, username: "admin", email: "admin@seg2102.local" },
@@ -42,7 +42,7 @@ db.users_emails.insertMany([
   { id: 4, username: "O'Brien", email: "obrien@seg2102.local" }
 ]);
 
-// 整合性層検証用コレクション: users_integrity ($jsonSchema バリデーション)
+// Integrity verification collection: users_integrity ($jsonSchema validation)
 db.createCollection("users_integrity", {
   validator: {
     $jsonSchema: {

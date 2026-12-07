@@ -180,7 +180,7 @@ def run_benign_latency(
     warmup: int = 50,
     samples: int = 1000,
 ) -> list[dict]:
-    """benignリクエストのみでレイテンシオーバーヘッドを計測（ウォームアップ除外）"""
+    """Measure latency overhead using benign requests only (warmup excluded)"""
     if level == "l0_check":
         api_level = "l0"
         workload = [

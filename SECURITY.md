@@ -1,8 +1,8 @@
-# セキュリティおよび教育目的の利用に関する方針
+# Security and Educational Use Policy
 
-本リポジトリ（seg2102-injection-study）のコードおよび攻撃ペイロードは、大学のデータベース課題（SEG2102）における「SQLおよびNoSQLインジェクション攻撃の仕組みと防御手法の比較検証」という教育・研究目的のためにのみ作成されています。
+The code and attack payloads in this repository (`seg2102-injection-study`) were created solely for educational and research purposes in the university database course (SEG2102) to compare and evaluate SQL and NoSQL injection attack mechanisms and defense techniques.
 
-## 遵守事項
-1. すべての実験および攻撃リクエストの送信は、ローカル環境（`127.0.0.1` にバインドされた Docker コンテナ群）に対してのみ実施してください。
-2. Docker Compose のポートバインドはすべて `127.0.0.1` に限定されており、外部ネットワークへの公開を行わない設定としています。
-3. 本リポジトリに含まれる脆弱な実装（L0 エンドポイント）や攻撃ペイロードを、許可されていない外部システムや本番環境に対して使用することは厳禁です。
+## Compliance Rules
+1. All experiments and attack requests must be executed exclusively against the local environment (Docker containers bound to `127.0.0.1`).
+2. All Docker Compose port bindings are restricted to `127.0.0.1` so that no services are exposed to external networks.
+3. Using the intentionally vulnerable implementations (L0 endpoints) or attack payloads in this repository against unauthorized external systems or production environments is strictly prohibited.

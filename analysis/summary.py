@@ -118,7 +118,7 @@ def main():
     print("=== Summary (by db & defense_level) ===")
     print(summary_df.to_string(index=False))
 
-    # 整合性層 update 操作のオーバーヘッド比較 (Oracle: l0 vs l0_check vs l0_trigger, Mongo: l0 vs l0_schema)
+    # Integrity layer update overhead comparison (Oracle: l0 vs l0_check vs l0_trigger, Mongo: l0 vs l0_schema)
     if not lat_df.empty:
         upd_lat = lat_df[lat_df["operation"] == "update"]
         ov_rows = []
@@ -159,7 +159,7 @@ def main():
         print("\n=== Integrity Layer Update Overhead ===")
         print(ov_df.to_string(index=False))
 
-    # attack_type 別 攻撃成功率
+    # Attack success rate by attack_type
     atk_only = df[df["is_attack"]]
     atk_summary = (
         atk_only.groupby(["db", "defense_level", "attack_type"], sort=False)
@@ -178,7 +178,7 @@ def main():
     ).round(2)
     atk_summary.to_csv(SUMMARY_BY_ATTACK_PATH, index=False)
 
-    # operation 別 誤遮断率
+    # False positive rate by operation
     ben_only = df[~df["is_attack"]]
     op_summary = (
         ben_only.groupby(["db", "defense_level", "operation"], sort=False)
@@ -190,7 +190,7 @@ def main():
     ).round(2)
     op_summary.to_csv(SUMMARY_BY_OP_PATH, index=False)
 
-    # グラフ1: 防御レベル別 攻撃成功率（Oracle/Mongo並列棒グラフ）
+    # Chart 1: Attack success rate by defense level (Oracle vs MongoDB grouped bar chart)
     level_order = ["l0", "l0_leastpriv", "l1", "l2", "l3", "l0_check", "l0_trigger", "l0_schema"]
     present_levels = [l for l in level_order if l in summary_df["defense_level"].unique()]
     plot_asr = summary_df.pivot(
@@ -209,7 +209,7 @@ def main():
     plt.savefig(RESULTS_DIR / "attack_success_rate.png", dpi=150)
     plt.close()
 
-    # グラフ2: benignレイテンシの防御レベル別比較
+    # Chart 2: Benign request average latency by defense level
     if not lat_df.empty:
         lvl_lat = (
             lat_df.groupby(["defense_level", "db"])["latency_ms"]
@@ -228,7 +228,7 @@ def main():
         plt.savefig(RESULTS_DIR / "latency_by_defense_level.png", dpi=150)
         plt.close()
 
-        # グラフ3: dataset_size別レイテンシ折れ線グラフ (L0〜L3)
+        # Chart 3: Benign latency vs dataset size line chart (L0-L3)
         size_order = [s for s in ["1k", "10k", "100k"] if s in lat_df["dataset_size"].unique()]
         ds_lat = (
             lat_df[lat_df["defense_level"].isin(["l0", "l1", "l2", "l3"])]
