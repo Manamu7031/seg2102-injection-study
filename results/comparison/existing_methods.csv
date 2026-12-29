@@ -1,0 +1,11 @@
+db,oracle,oracle,mongo,mongo
+,ASR (%),FPR (%),ASR (%),FPR (%)
+Method,,,,
+No defense (L0),71.43,0.0,100.0,0.0
+libinjection,0.0,0.0,100.0,0.0
+OWASP CRS 4.1.0,0.0,0.0,36.8421052631579,0.0
+OWASP CRS 4.32.0,0.0,0.0,0.0,0.0
+TF-IDF + Random Forest,9.523809523809524,0.0,94.73684210526316,0.0
+Input validation (L1),0.0,18.18,0.0,0.0
+Secure query (L2),0.0,0.0,0.0,0.0
+Secure query + least privilege (L3),0.0,0.0,0.0,0.0

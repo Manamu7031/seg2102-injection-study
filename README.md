@@ -11,6 +11,9 @@ A reproducible experimental environment for measuring and comparing attack succe
 - `seed/seed.py`: Seed data generation script for 1k / 10k / 100k rows (with `username` index)
 - `bench/run.py`: Security and integrity tests (5 runs each) and dedicated `benign` latency benchmark (50 warmup requests excluded + 1,000 measured requests)
 - `analysis/summary.py`: Aggregation CSV and PNG chart generation script
+- `notebooks/seg2102_results_and_comparison.ipynb`: Rebuilds the report's tables and charts from the raw logs and compares the defense levels with existing methods (libinjection, OWASP CRS, TF-IDF + Random Forest)
+- `results/`: Results of the first run (MacBook Air, Apple M2, 24 GB RAM)
+- `results/windows/`: Results of the second run (Intel Core Ultra 5 226V, 16 GB RAM, Windows 11 Home 26H2, Docker 29.10.2). The response times in the report come from this run
 - `docs/criteria.md`: Evaluation criteria for attack success, blocking, tampering, damage scope, false positives, and latency
 - `docs/limitations.md`: Experimental design and environmental limitations
 - `SECURITY.md`: Policy on educational purpose and local-only execution
@@ -55,7 +58,16 @@ Output files (`results/`):
 - `latency_by_defense_level.png`: Bar chart comparing `benign` average latency across defense levels
 - `latency_by_dataset_size.png`: Line chart of latency across dataset sizes (1k / 10k / 100k)
 
-### 5. Stop (This Experiment Environment Only)
+### 5. Open the Notebook
+The notebook uses the saved results, so Docker is not required. It needs an internet connection the first time, because it downloads the public rule files and test corpus.
+```bash
+.venv/bin/pip install -r requirements-notebook.txt
+.venv/bin/jupyter notebook notebooks/seg2102_results_and_comparison.ipynb
+```
+
+External material used by the notebook (downloaded at fixed commits, not stored in this repository): [OWASP Core Rule Set](https://github.com/coreruleset/coreruleset) (Apache License 2.0) and [libinjection](https://github.com/libinjection/libinjection) (BSD 3-Clause).
+
+### 6. Stop (This Experiment Environment Only)
 ```bash
 docker compose down
 ```
